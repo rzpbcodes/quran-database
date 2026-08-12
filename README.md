@@ -124,6 +124,23 @@ The deployment workflow publishes `docs/` to GitHub Pages after changes reach
 `main`. Repository maintainers must select **GitHub Actions** as the Pages source
 once under **Settings → Pages**.
 
+### EPUB and Kindle editions
+
+Separate reflowable EPUB 3 editions are generated for QPC Hafs Uthmani and
+Indo-Pak Nastaleeq. They embed their matching local fonts and include Surah,
+Juz/Para, Ruku, and traditional 604-page Mushaf navigation.
+
+```bash
+python3 scripts/build_epub.py
+python3 scripts/validate_epub.py dist/quran-uthmani.epub dist/quran-nastaleeq.epub
+```
+
+Generated books are written to `dist/`. Tagged releases named `epub-v*` publish
+both editions and a `SHA256SUMS` file as GitHub Release downloads. Untagged CI
+runs retain the same files as workflow artifacts. See `epub/README.md` for build
+details and `epub/TESTING.md` for the required Thorium and Kindle Previewer
+checks before a public release.
+
 ### MySQL
 
 1. Extract the SQL file:

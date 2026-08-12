@@ -1,0 +1,71 @@
+@page { margin: 6%; }
+
+@font-face {
+  font-family: "QuranEdition";
+  src: url("../fonts/quran.ttf") format("truetype");
+  font-style: normal;
+  font-weight: normal;
+}
+
+html, body {
+  writing-mode: horizontal-tb;
+}
+
+body {
+  margin: 0;
+  color: #172f28;
+  background: #fffdf6;
+  font-family: "QuranEdition", serif;
+  font-synthesis: none;
+  line-height: 2.15;
+}
+
+h1, h2 {
+  margin: 1em 0;
+  color: #1e624d;
+  text-align: center;
+}
+
+.surah-name {
+  padding: .5em;
+  border-block: 1px solid #c8b98c;
+  font-size: 1.55em;
+}
+
+.ayahs {
+  margin: 0;
+  font-size: 1.45em;
+  text-align: justify;
+}
+
+.bismillah {
+  display: block;
+  margin: .5em 0;
+  text-align: center;
+}
+
+.division {
+  color: #1e624d;
+  font-family: serif;
+  font-size: .6em;
+}
+
+.ruku-end {
+  display: inline-block;
+  margin-inline: .2em;
+  color: #1e624d;
+  font-family: serif;
+  font-size: .75em;
+}
+
+.pagebreak {
+  display: none;
+}
+
+.frontmatter {
+  font-family: serif;
+  line-height: 1.5;
+}
+
+nav ol { padding-inline-start: 1.5em; }
+nav a { color: #174b3b; text-decoration: none; }
