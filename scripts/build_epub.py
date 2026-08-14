@@ -32,6 +32,7 @@ class Edition:
     script_path: Path
     font_path: Path
     font_sha256: str
+    cover_path: Path
 
 
 EDITIONS = {
@@ -41,6 +42,7 @@ EDITIONS = {
         script_path=ROOT / "docs" / "data" / "uthmani.json",
         font_path=ROOT / "docs" / "fonts" / "UthmanicHafs_V22.ttf",
         font_sha256="aa68bffce289b4c0ebac68e90502eb69e42356abcd1603cb2b8e99c2c723f145",
+        cover_path=ROOT / "epub" / "assets" / "cover-uthmani.png",
     ),
     "nastaleeq": Edition(
         slug="nastaleeq",
@@ -48,6 +50,7 @@ EDITIONS = {
         script_path=ROOT / "docs" / "data" / "nastaleeq.json",
         font_path=ROOT / "docs" / "fonts" / "KFGQPCNastaleeq-Regular.ttf",
         font_sha256="de174e33ae14cb581097940de298c8bb9cfa60f7a34d7d0ab0ba2bd5126f912c",
+        cover_path=ROOT / "epub" / "assets" / "cover-nastaleeq.png",
     ),
 }
 
@@ -184,30 +187,15 @@ def render_navigation(links: dict, output: Path) -> None:
         f'<li><a href="{xml(href)}">{number}. سورة {xml(name)}</a></li>'
         for number, name, href in links["surahs"]
     )
-    juzs = "".join(
-        f'<li><a href="{xml(links["juzs"][number])}">Juz {number}</a></li>'
-        for number in range(1, 31)
-    )
-    rukus = "".join(
-        f'<li><a href="{xml(links["rukus"][number])}">Ruku {number}</a></li>'
-        for number in range(1, 559)
-    )
-    pages = "".join(
-        f'<li><a href="{xml(links["pages"][number])}">{number}</a></li>'
-        for number in range(1, 605)
-    )
     body = f'''<nav epub:type="toc" id="toc"><h1>Contents</h1>
 <ol><li><a href="text/introduction.xhtml">About this edition</a></li>{surahs}</ol></nav>
 <nav epub:type="landmarks" hidden="hidden"><ol>
 <li><a epub:type="cover" href="text/cover.xhtml">Cover</a></li>
 <li><a epub:type="frontmatter" href="text/introduction.xhtml">About</a></li>
 <li><a epub:type="bodymatter" href="text/surah-001.xhtml">Quran</a></li>
-</ol></nav>
-<nav epub:type="lot" id="juz-list"><h2>Juz / Para</h2><ol>{juzs}</ol></nav>
-<nav epub:type="lot" id="ruku-list"><h2>Ruku</h2><ol>{rukus}</ol></nav>
-<nav epub:type="page-list" id="page-list"><h2>Traditional Mushaf pages</h2><ol>{pages}</ol></nav>'''
+</ol></nav>'''
     output.write_text(
-        xhtml_document("Contents", body, language="en", direction="ltr").replace(
+        xhtml_document("Contents", body).replace(
             'href="../styles/quran.css"', 'href="styles/quran.css"'
         ),
         encoding="utf-8",
@@ -216,15 +204,10 @@ def render_navigation(links: dict, output: Path) -> None:
 
 
 def render_cover(edition: Edition, epub_dir: Path) -> None:
-    cover_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2560" viewBox="0 0 1600 2560">
-<rect width="1600" height="2560" fill="#173d31"/><rect x="90" y="90" width="1420" height="2380" rx="30" fill="none" stroke="#d8c78d" stroke-width="8"/>
-<text x="800" y="1030" text-anchor="middle" fill="#fffdf6" font-family="serif" font-size="190" direction="rtl">القرآن الكريم</text>
-<text x="800" y="1320" text-anchor="middle" fill="#d8c78d" font-family="serif" font-size="74">{xml(edition.title)}</text>
-</svg>'''
-    (epub_dir / "images" / "cover.svg").write_text(cover_svg, encoding="utf-8", newline="\n")
-    cover_body = '<section epub:type="cover"><img src="../images/cover.svg" alt="Book cover" style="max-width:100%;height:auto"/></section>'
+    shutil.copyfile(edition.cover_path, epub_dir / "images" / "cover.png")
+    cover_body = '<section epub:type="cover"><img src="../images/cover.png" alt="Book cover" style="max-width:100%;height:auto"/></section>'
     (epub_dir / "text" / "cover.xhtml").write_text(
-        xhtml_document("Cover", cover_body, language="en", direction="ltr"),
+        xhtml_document("Cover", cover_body),
         encoding="utf-8",
         newline="\n",
     )
@@ -235,7 +218,7 @@ def render_package(edition: Edition, quran: dict, epub_dir: Path) -> None:
         '<item id="nav" href="navigation.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
         '<item id="css" href="styles/quran.css" media-type="text/css"/>',
         '<item id="font" href="fonts/quran.ttf" media-type="font/ttf"/>',
-        '<item id="cover-image" href="images/cover.svg" media-type="image/svg+xml" properties="cover-image"/>',
+        '<item id="cover-image" href="images/cover.png" media-type="image/png" properties="cover-image"/>',
         '<item id="cover" href="text/cover.xhtml" media-type="application/xhtml+xml"/>',
         '<item id="introduction" href="text/introduction.xhtml" media-type="application/xhtml+xml"/>',
     ]

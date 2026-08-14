@@ -15,7 +15,8 @@ manual test. Do not publish a failed or partially checked build.
 
 - [ ] Cover and title metadata display correctly.
 - [ ] Reading direction is right-to-left.
-- [ ] Surah, Juz, Ruku, and traditional page navigation links work.
+- [ ] Every Surah table-of-contents link works.
+- [ ] Juz, Ruku, and traditional page boundaries remain present in validation.
 - [ ] Arabic search works.
 - [ ] Small, medium, and large text sizes reflow without overlap.
 - [ ] Light and dark themes remain legible.
@@ -23,6 +24,10 @@ manual test. Do not publish a failed or partially checked build.
 - [ ] No tofu, dotted circles, black circles, or replacement characters appear.
 
 ## Kindle Previewer
+
+The release gate was exercised with Kindle Previewer 3.106.0 on Windows using
+`-convert -qualitychecks`. Both editions must produce KPF output with Enhanced
+Typesetting supported, zero conversion errors, and zero quality issues.
 
 - [ ] Conversion completes without errors.
 - [ ] Enhanced Typesetting is reported as supported.
