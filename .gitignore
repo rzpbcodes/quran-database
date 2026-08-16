@@ -1,5 +1,8 @@
 # Data
 output/
+dist/
+tools/epubcheck/
+tools/java/
 
 # Locally generated databases and Python files
 /quran.sql

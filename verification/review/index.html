@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Quran Text Review</title>
+  <link rel="stylesheet" href="review.css"/>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">Local verification tool</p><h1>Quran Text Review</h1></div>
+    <div class="summary" id="summary">Loading…</div>
+  </header>
+  <aside class="warning"><strong>Review only.</strong> Decisions do not modify Quran source files. Export the audit log and review any proposed patch separately.</aside>
+  <section class="toolbar">
+    <label>Category <select id="category"><option value="all">All differences</option><option value="orthographic">Orthographic review</option><option value="spacing">Word spacing</option><option value="presentation">Presentation marks</option><option value="pending">Pending only</option></select></label>
+    <label>Go to ayah <input id="verse-search" placeholder="12:39" inputmode="numeric"/></label>
+    <label>Reviewer <input id="reviewer" placeholder="Your name"/></label>
+    <button id="export">Export audit JSON</button>
+  </section>
+  <main>
+    <nav><button id="previous">← Previous</button><strong id="position"></strong><button id="next">Next →</button></nav>
+    <article id="review-card">
+      <div class="heading"><div><span id="badge"></span><h2 id="verse"></h2></div><a id="reference-link" target="_blank" rel="noreferrer">Reference documentation</a></div>
+      <section class="comparison">
+        <div class="text-panel"><h3>Repository Quran text <small>QPC Uthmani font · <span class="legend">highlight needs verification</span></small></h3><p class="arabic uthmani" id="repository"></p></div>
+        <div class="text-panel official"><h3>Official Tanzil reference <small>QPC Uthmani font</small></h3><p class="arabic uthmani" id="reference"></p></div>
+      </section>
+      <section class="comparison editions">
+        <div class="text-panel"><h3>Uthmani edition source <small>font-matched text</small></h3><p class="arabic uthmani" id="uthmani"></p></div>
+        <div class="text-panel"><h3>Nastaleeq edition source <small>font-matched text</small></h3><p class="arabic nastaleeq" id="nastaleeq"></p></div>
+      </section>
+      <details><summary>Normalized words and Unicode code points</summary><div class="technical"><div><h4>Repository words</h4><pre id="repo-tokens"></pre><h4>Repository code points</h4><pre id="repo-codepoints"></pre></div><div><h4>Reference words</h4><pre id="ref-tokens"></pre><h4>Reference code points</h4><pre id="ref-codepoints"></pre></div></div></details>
+      <section class="decision">
+        <h3>Record review decision</h3>
+        <h4>Visual comparison</h4>
+        <div class="choices visual-choices">
+          <label><input type="radio" name="visual_result" value="equal_both_fonts"/> Equal visual representation in both fonts</label>
+          <label><input type="radio" name="visual_result" value="equal_uthmani_only"/> Equal in Uthmani font only</label>
+          <label><input type="radio" name="visual_result" value="equal_nastaleeq_only"/> Equal in Nastaleeq font only</label>
+          <label><input type="radio" name="visual_result" value="unequal_both_fonts"/> Not equal in either font</label>
+          <label><input type="radio" name="visual_result" value="uncertain"/> Unable to determine</label>
+        </div>
+        <h4>Text decision</h4>
+        <div class="choices">
+          <label><input type="radio" name="decision" value="keep_repository"/> Keep repository text</label>
+          <label><input type="radio" name="decision" value="adopt_reference"/> Propose Tanzil text</label>
+          <label><input type="radio" name="decision" value="equivalent_encoding"/> Equivalent encoding; no correction</label>
+          <label><input type="radio" name="decision" value="scholar_review"/> Needs scholar review</label>
+        </div>
+        <label>Reason / evidence<textarea id="note" rows="3" placeholder="Printed Mushaf edition, reviewer reasoning, or follow-up needed"></textarea></label>
+        <button id="save">Save decision locally</button><span id="saved"></span>
+      </section>
+    </article>
+  </main>
+  <script src="review.js"></script>
+</body>
+</html>
