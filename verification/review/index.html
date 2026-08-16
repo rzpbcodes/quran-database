@@ -33,6 +33,15 @@
       <details><summary>Normalized words and Unicode code points</summary><div class="technical"><div><h4>Repository words</h4><pre id="repo-tokens"></pre><h4>Repository code points</h4><pre id="repo-codepoints"></pre></div><div><h4>Reference words</h4><pre id="ref-tokens"></pre><h4>Reference code points</h4><pre id="ref-codepoints"></pre></div></div></details>
       <section class="decision">
         <h3>Record review decision</h3>
+        <h4>Visual comparison</h4>
+        <div class="choices visual-choices">
+          <label><input type="radio" name="visual_result" value="equal_both_fonts"/> Equal visual representation in both fonts</label>
+          <label><input type="radio" name="visual_result" value="equal_uthmani_only"/> Equal in Uthmani font only</label>
+          <label><input type="radio" name="visual_result" value="equal_nastaleeq_only"/> Equal in Nastaleeq font only</label>
+          <label><input type="radio" name="visual_result" value="unequal_both_fonts"/> Not equal in either font</label>
+          <label><input type="radio" name="visual_result" value="uncertain"/> Unable to determine</label>
+        </div>
+        <h4>Text decision</h4>
         <div class="choices">
           <label><input type="radio" name="decision" value="keep_repository"/> Keep repository text</label>
           <label><input type="radio" name="decision" value="adopt_reference"/> Propose Tanzil text</label>
