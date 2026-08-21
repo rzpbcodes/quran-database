@@ -100,19 +100,25 @@ Ayah-by-ayah translations (835,624 rows — 6,236 ayahs × 134 editions).
 
 The dependency-free reader in `docs/` displays the complete Arabic Quran using
 the database's 604-page mapping. It includes Uthmani and locally hosted
-Indo-Pak Nastaleeq display modes. Start it locally with PHP:
+Indo-Pak Nastaleeq display modes. The companion ayah review workspace at
+`docs/review/` covers all 6,236 ayahs and records local, exportable audit
+decisions without modifying Quran text. Start both locally with PHP:
 
 ```bash
 php -S localhost:8000 -t docs
 ```
 
-Then visit <http://localhost:8000>. Regenerate its compact JSON data directly
+Then visit <http://localhost:8000> for the reader or
+<http://localhost:8000/review/> for the review workspace. Regenerate the
+reader's compact JSON data directly
 from the bundled SQLite archive and run its checks with:
 
 ```bash
 python3 scripts/export_web_data.py
 python3 scripts/download_nastaleeq.py
 python3 scripts/import_nastaleeq.py
+python3 scripts/download_tanzil_reference.py output/tanzil-uthmani-1.1.txt
+python3 scripts/build_review_data.py output/tanzil-uthmani-1.1.txt
 python3 -m unittest discover -s tests -v
 ```
 

@@ -68,6 +68,7 @@ class WebReaderDataTests(unittest.TestCase):
         self.assertIn('value="nastaleeq"', html)
         self.assertIn('id="juz-select"', html)
         self.assertIn('id="surah-select"', html)
+        self.assertIn('class="review-link" href="review/"', html)
         self.assertIn('class="page-header"', html)
         self.assertLess(html.index('for="surah-select"'), html.index('for="juz-select"'))
         self.assertLess(html.index('for="juz-select"'), html.index('id="next"'))

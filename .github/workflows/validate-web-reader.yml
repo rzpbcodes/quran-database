@@ -19,5 +19,11 @@ jobs:
         run: python scripts/export_web_data.py --output /tmp/quran.json
       - name: Confirm committed export is current
         run: cmp /tmp/quran.json docs/data/quran.json
+      - name: Regenerate pinned ayah comparison
+        run: |
+          python scripts/download_tanzil_reference.py /tmp/tanzil-uthmani-1.1.txt
+          python scripts/build_review_data.py /tmp/tanzil-uthmani-1.1.txt --output /tmp/comparison.json
+      - name: Confirm committed comparison is current
+        run: cmp /tmp/comparison.json docs/review/comparison.json
       - name: Run tests
         run: python -m unittest discover -s tests -v

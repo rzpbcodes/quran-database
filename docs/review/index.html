@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Review all 6,236 Quran ayahs in Uthmani and Indo-Pak Nastaleeq fonts">
+  <title>Quran Ayah Review</title>
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">Verse-by-verse verification workspace</p>
+      <h1>Quran Ayah Review</h1>
+      <p class="subtitle">Compare all 6,236 ayahs against the pinned Tanzil Uthmani reference and inspect both published font editions.</p>
+    </div>
+    <div class="header-actions">
+      <a class="button secondary" href="../">Open Quran reader</a>
+      <div class="summary" id="summary" role="status">Loading review data...</div>
+    </div>
+  </header>
+
+  <aside class="warning">
+    <strong>Review workspace:</strong> decisions are stored only in this browser.
+    Export the audit JSON regularly. A decision never changes Quran source text automatically.
+  </aside>
+
+  <section class="toolbar" aria-label="Review controls">
+    <label>
+      Review set
+      <select id="category">
+        <option value="all">All 6,236 ayahs</option>
+        <option value="pending">Pending review</option>
+        <option value="reviewed">Reviewed</option>
+        <option value="differences">All detected differences</option>
+        <option value="exact">Exact Unicode match</option>
+        <option value="presentation">Presentation marks</option>
+        <option value="spacing">Word spacing</option>
+        <option value="orthographic">Orthographic review</option>
+      </select>
+    </label>
+    <label>
+      Go to ayah
+      <input id="verse-search" placeholder="2:255" inputmode="numeric" autocomplete="off">
+    </label>
+    <label>
+      Reviewer
+      <input id="reviewer" placeholder="Your name" autocomplete="name">
+    </label>
+    <label class="checkbox-label">
+      <input id="auto-advance" type="checkbox" checked>
+      Advance after saving
+    </label>
+    <button id="import" class="secondary" type="button">Import audit JSON</button>
+    <input id="import-file" type="file" accept="application/json" hidden>
+    <button id="export" type="button">Export audit JSON</button>
+  </section>
+
+  <section class="progress-wrap" aria-label="Review progress">
+    <div class="progress-label"><span id="progress-text">0 of 6,236 reviewed</span><span id="filter-count"></span></div>
+    <progress id="progress" max="6236" value="0">0%</progress>
+  </section>
+
+  <main>
+    <nav class="pager" aria-label="Ayah navigation">
+      <button id="previous" type="button">Previous</button>
+      <strong id="position"></strong>
+      <button id="next" type="button">Next</button>
+    </nav>
+
+    <article id="review-card" hidden>
+      <div class="heading">
+        <div><span id="badge"></span><h2 id="verse"></h2></div>
+        <a id="reference-link" target="_blank" rel="noreferrer">Reference documentation</a>
+      </div>
+
+      <section class="comparison" aria-label="Repository and reference text">
+        <div class="text-panel">
+          <h3>Repository Quran text <small>QPC Uthmani font; highlighted units need attention</small></h3>
+          <p class="arabic uthmani" id="repository" lang="ar" dir="rtl"></p>
+        </div>
+        <div class="text-panel official">
+          <h3>Pinned Tanzil reference <small>Uthmani 1.1 with sequential tanween</small></h3>
+          <p class="arabic uthmani" id="reference" lang="ar" dir="rtl"></p>
+        </div>
+      </section>
+
+      <section class="comparison editions" aria-label="Font-matched Quran editions">
+        <div class="text-panel">
+          <h3>Uthmani edition <small>Font-matched source used by the web reader</small></h3>
+          <p class="arabic uthmani" id="uthmani" lang="ar" dir="rtl"></p>
+        </div>
+        <div class="text-panel">
+          <h3>Indo-Pak Nastaleeq edition <small>Font-matched source used by the web reader</small></h3>
+          <p class="arabic nastaleeq" id="nastaleeq" lang="ar" dir="rtl"></p>
+        </div>
+      </section>
+
+      <details>
+        <summary>Normalized words and Unicode code points</summary>
+        <div class="technical">
+          <div><h4>Repository words</h4><pre id="repo-tokens"></pre><h4>Repository code points</h4><pre id="repo-codepoints"></pre></div>
+          <div><h4>Reference words</h4><pre id="ref-tokens"></pre><h4>Reference code points</h4><pre id="ref-codepoints"></pre></div>
+        </div>
+      </details>
+
+      <section class="decision">
+        <h3>Record review decision</h3>
+        <div class="decision-grid">
+          <fieldset>
+            <legend>Visual comparison</legend>
+            <label><input type="radio" name="visual_result" value="verified_both_fonts"> Verified in both fonts</label>
+            <label><input type="radio" name="visual_result" value="verified_uthmani_only"> Verified in Uthmani only</label>
+            <label><input type="radio" name="visual_result" value="verified_nastaleeq_only"> Verified in Nastaleeq only</label>
+            <label><input type="radio" name="visual_result" value="visual_mismatch"> Visual mismatch found</label>
+            <label><input type="radio" name="visual_result" value="uncertain"> Unable to determine</label>
+          </fieldset>
+          <fieldset>
+            <legend>Text decision</legend>
+            <label><input type="radio" name="decision" value="verified_repository"> Repository text verified</label>
+            <label><input type="radio" name="decision" value="equivalent_encoding"> Equivalent encoding or presentation</label>
+            <label><input type="radio" name="decision" value="correction_candidate"> Correction candidate; evidence required</label>
+            <label><input type="radio" name="decision" value="scholar_review"> Needs scholar review</label>
+          </fieldset>
+        </div>
+        <label class="note-label">Reason or evidence<textarea id="note" rows="3" placeholder="Printed Mushaf reference, reviewer reasoning, or follow-up needed"></textarea></label>
+        <div class="save-row">
+          <button id="save" type="button">Save decision locally</button>
+          <button id="quick-verify" class="secondary" type="button">Verify both fonts and text</button>
+          <span id="saved" role="status"></span>
+        </div>
+      </section>
+    </article>
+
+    <p id="empty-state" class="empty-state" hidden>No ayahs match this filter.</p>
+  </main>
+
+  <footer>
+    <p>Reference: Tanzil Quran Text Uthmani 1.1. Review decisions are evidence for a later, separately reviewed text release.</p>
+    <a id="license-link" target="_blank" rel="noreferrer">Tanzil text license</a>
+  </footer>
+
+  <script src="review.js" defer></script>
+</body>
+</html>
