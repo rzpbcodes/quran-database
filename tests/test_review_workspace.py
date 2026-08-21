@@ -42,6 +42,44 @@ class ReviewWorkspaceTests(unittest.TestCase):
         for source in sources.values():
             self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")
 
+    def test_presentation_issue_counts_and_overlap(self):
+        repository_payload = json.loads(
+            (ROOT / "docs" / "data" / "quran.json").read_text(encoding="utf-8")
+        )
+        repository = {
+            f"{ayah[0]}:{ayah[1]}": ayah[2]
+            for page in repository_payload["pages"]
+            for ayah in page["ayahs"]
+        }
+        counts = {"hamza": 0, "rubu": 0, "small_yeh": 0, "tatweel_only": 0}
+        covered = set()
+        for surah, ayah, result, reference in self.payload["ayahs"]:
+            if result != "presentation":
+                continue
+            key = f"{surah}:{ayah}"
+            current = repository[key]
+            tags = []
+            if "ء" in current or "ٔ" in reference:
+                counts["hamza"] += 1
+                tags.append("hamza")
+            if "۞" in current and "۞" not in reference:
+                counts["rubu"] += 1
+                tags.append("rubu")
+            if "ۦ" in current or "ۧ" in reference:
+                counts["small_yeh"] += 1
+                tags.append("small_yeh")
+            if not tags and "ـ" not in current and "ـ" in reference:
+                counts["tatweel_only"] += 1
+                tags.append("tatweel_only")
+            if tags:
+                covered.add(key)
+
+        self.assertEqual(
+            counts,
+            {"hamza": 376, "rubu": 199, "small_yeh": 116, "tatweel_only": 1},
+        )
+        self.assertEqual(len(covered), 491)
+
     def test_category_model(self):
         self.assertEqual(category("كتاب", "كتاب"), "exact")
         self.assertEqual(category("مَرَضٌۭ", "مَرَضٌ"), "presentation")
@@ -54,10 +92,17 @@ class ReviewWorkspaceTests(unittest.TestCase):
         stylesheet = (ROOT / "docs" / "review" / "review.css").read_text(encoding="utf-8")
         self.assertIn("All 6,236 ayahs", html)
         self.assertIn("Import audit JSON", html)
+        self.assertIn("Connect audit file", html)
         self.assertIn('id="quick-verify"', html)
         self.assertIn('fetchJson("comparison.json")', javascript)
         self.assertIn('fetchJson("../data/quran.json")', javascript)
         self.assertIn("sourceHashesMatch", javascript)
+        self.assertIn("showSaveFilePicker", javascript)
+        self.assertIn("createWritable", javascript)
+        self.assertIn('rubu_marker: "rubʿ al-hizb marker"', javascript)
+        self.assertIn('hamza_encoding: "alternate hamza"', javascript)
+        self.assertIn('small_yeh_encoding: "alternate small yeh"', javascript)
+        self.assertIn('tatweel_carrier: "tatweel carrier"', javascript)
         self.assertIn("KFGQPCNastaleeq-Regular.ttf", stylesheet)
         self.assertIn("UthmanicHafs_V22.ttf", stylesheet)
 

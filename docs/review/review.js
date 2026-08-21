@@ -7,6 +7,14 @@ const state = {
   list: [],
   index: 0,
   decisions: loadLocalDecisions(),
+  auditFile: null,
+};
+
+const PRESENTATION_FILTERS = {
+  hamza_encoding: "alternate hamza",
+  rubu_marker: "rubʿ al-hizb marker",
+  small_yeh_encoding: "alternate small yeh",
+  tatweel_carrier: "tatweel carrier",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -133,6 +141,18 @@ function currentItem() {
   return state.list[state.index];
 }
 
+function presentationTags(repository, reference, result) {
+  if (result !== "presentation") return [];
+  const tags = [];
+  if (repository.includes("ء") || reference.includes("ٔ")) tags.push("hamza_encoding");
+  if (repository.includes("۞") && !reference.includes("۞")) tags.push("rubu_marker");
+  if (repository.includes("ۦ") || reference.includes("ۧ")) tags.push("small_yeh_encoding");
+  if (!tags.length && !repository.includes("ـ") && reference.includes("ـ")) {
+    tags.push("tatweel_carrier");
+  }
+  return tags;
+}
+
 function applyFilter() {
   const filter = $("category").value;
   state.list = state.all.filter((item) => {
@@ -141,6 +161,7 @@ function applyFilter() {
     if (filter === "pending") return !reviewed;
     if (filter === "reviewed") return reviewed;
     if (filter === "differences") return item.category !== "exact";
+    if (filter in PRESENTATION_FILTERS) return item.presentationTags.includes(filter);
     return item.category === filter;
   });
   state.index = Math.min(state.index, Math.max(0, state.list.length - 1));
@@ -159,6 +180,9 @@ function render() {
 
   $("verse").textContent = `Surah ${item.surah}, Ayah ${item.ayah} (${item.verse})`;
   $("badge").textContent = item.category;
+  $("issue-tags").textContent = item.presentationTags
+    .map((tag) => PRESENTATION_FILTERS[tag])
+    .join(" · ");
   highlightRepository(item);
   $("reference").textContent = item.reference;
   $("uthmani").textContent = item.uthmani;
@@ -196,7 +220,7 @@ function persistDecisions() {
   }
 }
 
-function saveDecision({ quick = false } = {}) {
+async function saveDecision({ quick = false } = {}) {
   const item = currentItem();
   if (!item) return;
   const reviewer = $("reviewer").value.trim();
@@ -227,6 +251,7 @@ function saveDecision({ quick = false } = {}) {
   state.decisions[item.verse] = {
     verse: item.verse,
     category: item.category,
+    presentation_tags: item.presentationTags,
     visual_result: visual,
     decision,
     note,
@@ -234,7 +259,10 @@ function saveDecision({ quick = false } = {}) {
     reviewed_at: new Date().toISOString(),
   };
   persistDecisions();
-  $("saved").textContent = `Saved by ${reviewer}`;
+  const fileSaved = state.auditFile ? await writeAuditFile() : false;
+  $("saved").textContent = fileSaved
+    ? `Saved by ${reviewer} · audit file updated`
+    : `Saved by ${reviewer} · browser backup updated`;
   updateProgress();
 
   if ($("category").value === "pending") {
@@ -264,9 +292,9 @@ function sortedDecisions() {
     });
 }
 
-function exportAudit() {
+function auditPayload() {
   const decisions = sortedDecisions();
-  const payload = {
+  return {
     schema_version: 2,
     generated_at: new Date().toISOString(),
     reference: state.metadata.reference,
@@ -275,6 +303,10 @@ function exportAudit() {
     reviewed_count: decisions.length,
     decisions,
   };
+}
+
+function exportAudit() {
+  const payload = auditPayload();
   const url = URL.createObjectURL(
     new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json" }),
   );
@@ -283,6 +315,42 @@ function exportAudit() {
   anchor.download = `quran-ayah-review-${new Date().toISOString().slice(0, 10)}.json`;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function writeAuditFile() {
+  try {
+    const writable = await state.auditFile.createWritable();
+    await writable.write(`${JSON.stringify(auditPayload(), null, 2)}\n`);
+    await writable.close();
+    $("file-status").textContent = `Autosaving to ${state.auditFile.name}`;
+    return true;
+  } catch (error) {
+    $("file-status").textContent = "Audit file write failed; browser backup is still active";
+    alert(`Could not update the audit file: ${error.message}`);
+    return false;
+  }
+}
+
+async function connectAuditFile() {
+  if (!("showSaveFilePicker" in window)) return;
+  try {
+    const handle = await window.showSaveFilePicker({
+      id: "quran-ayah-review-audit",
+      suggestedName: `quran-ayah-review-${new Date().toISOString().slice(0, 10)}.json`,
+      types: [{ description: "Quran review audit", accept: { "application/json": [".json"] } }],
+    });
+    const existing = await handle.getFile();
+    if (existing.size > 0) {
+      const imported = await mergeAuditPayload(JSON.parse(await existing.text()));
+      if (!imported) return;
+    }
+    state.auditFile = handle;
+    await writeAuditFile();
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      alert(`Could not connect the audit file: ${error.message}`);
+    }
+  }
 }
 
 function sourceHashesMatch(imported) {
@@ -295,31 +363,36 @@ function sourceHashesMatch(imported) {
 async function importAudit(file) {
   try {
     const payload = JSON.parse(await file.text());
-    if (payload.schema_version !== 2 || !Array.isArray(payload.decisions)) {
-      throw new Error("Unsupported audit schema");
-    }
-    if (!sourceHashesMatch(payload.sources)) {
-      throw new Error("The audit was created from different Quran source files");
-    }
-    const imported = {};
-    for (const decision of payload.decisions) {
-      if (!state.metadata.keys.has(decision.verse)) {
-        throw new Error(`Unknown ayah in audit: ${decision.verse}`);
-      }
-      imported[decision.verse] = decision;
-    }
-    if (!window.confirm(`Import ${Object.keys(imported).length.toLocaleString()} decisions and overwrite matching local decisions?`)) {
-      return;
-    }
-    state.decisions = { ...state.decisions, ...imported };
-    persistDecisions();
-    updateProgress();
-    applyFilter();
+    await mergeAuditPayload(payload);
   } catch (error) {
     alert(`Could not import audit JSON: ${error.message}`);
   } finally {
     $("import-file").value = "";
   }
+}
+
+async function mergeAuditPayload(payload) {
+  if (payload.schema_version !== 2 || !Array.isArray(payload.decisions)) {
+    throw new Error("Unsupported audit schema");
+  }
+  if (!sourceHashesMatch(payload.sources)) {
+    throw new Error("The audit was created from different Quran source files");
+  }
+  const imported = {};
+  for (const decision of payload.decisions) {
+    if (!state.metadata.keys.has(decision.verse)) {
+      throw new Error(`Unknown ayah in audit: ${decision.verse}`);
+    }
+    imported[decision.verse] = decision;
+  }
+  if (!window.confirm(`Import ${Object.keys(imported).length.toLocaleString()} decisions and overwrite matching local decisions?`)) {
+    return false;
+  }
+  state.decisions = { ...state.decisions, ...imported };
+  persistDecisions();
+  updateProgress();
+  applyFilter();
+  return true;
 }
 
 function goToAyah(value) {
@@ -367,6 +440,7 @@ async function load() {
       surah,
       ayah,
       category: result,
+      presentationTags: presentationTags(repository.get(verse), reference, result),
       repository: repository.get(verse),
       reference,
       uthmani: uthmani[verse],
@@ -375,8 +449,15 @@ async function load() {
   });
   if (state.all.length !== 6236) throw new Error(`Expected 6,236 ayahs, found ${state.all.length}`);
 
+  for (const [filter, label] of Object.entries(PRESENTATION_FILTERS)) {
+    const count = state.all.filter((item) => item.presentationTags.includes(filter)).length;
+    const option = $("category").querySelector(`[value=${filter}]`);
+    option.textContent = `${label} (${count.toLocaleString()}; overlaps)`;
+  }
+
   $("reference-link").href = comparison.reference_url;
   $("license-link").href = comparison.license_url;
+  if ("showSaveFilePicker" in window) $("connect-file").disabled = false;
   updateProgress();
   applyFilter();
 }
@@ -390,6 +471,7 @@ $("next").addEventListener("click", () => move(1));
 $("save").addEventListener("click", () => saveDecision());
 $("quick-verify").addEventListener("click", () => saveDecision({ quick: true }));
 $("export").addEventListener("click", exportAudit);
+$("connect-file").addEventListener("click", connectAuditFile);
 $("import").addEventListener("click", () => $("import-file").click());
 $("import-file").addEventListener("change", (event) => {
   if (event.target.files[0]) importAudit(event.target.files[0]);
@@ -398,6 +480,10 @@ $("reviewer").value = localStorage.getItem(REVIEWER_KEY) || "";
 $("reviewer").addEventListener("change", (event) => {
   localStorage.setItem(REVIEWER_KEY, event.target.value.trim());
 });
+if (!("showSaveFilePicker" in window)) {
+  $("connect-file").disabled = true;
+  $("file-status").textContent = "Direct file autosave requires a compatible Chromium browser; use Export otherwise";
+}
 $("verse-search").addEventListener("change", (event) => goToAyah(event.target.value));
 document.addEventListener("keydown", (event) => {
   if (event.target.matches("input, textarea, select")) return;

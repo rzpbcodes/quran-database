@@ -24,9 +24,15 @@ python3 -m http.server 8081 --directory docs
 
 Open <http://localhost:8081/review/>.
 
-Decisions remain in browser local storage. Export audit JSON regularly; it can
-be imported later only when all source fingerprints match. A review decision
-never changes source Quran text automatically.
+Decisions always remain in browser local storage as a backup. In a compatible
+Chromium browser, select **Connect audit file** and choose a JSON file; every
+subsequent saved decision also rewrites that file. The browser requires this
+explicit permission and the file must be reconnected after reloading the page.
+Use **Export audit JSON** as the fallback in other browsers. To resume from a
+previous file, import it first and then connect that same file for autosave.
+
+An audit can be imported later only when all source fingerprints match. A
+review decision never changes source Quran text automatically.
 
 ## Review model
 
@@ -36,6 +42,11 @@ never changes source Quran text automatically.
 - `spacing`: normalized letters agree after removing word boundaries.
 - `orthographic`: normalized comparison words still differ and require careful
   review.
+
+Presentation filters further group alternate hamza encoding, the `۞` rubʿ
+al-hizb marker, alternate small-yeh encoding, and the single tatweel-carrier
+case. These filters intentionally overlap; an ayah is still stored and counted
+as one review decision.
 
 Each ayah receives a separate visual result and text decision. Correction
 candidates and scholar-review decisions require a note. The exported audit is

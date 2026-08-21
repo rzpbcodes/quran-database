@@ -40,6 +40,8 @@ small Ruku-only PR.
   and 2 orthographic).
 - Added an all-ayah browser review workspace with filtering, Unicode inspection,
   local decisions, source-fingerprint validation, and audit import/export.
+- Added overlapping presentation-issue filters and permission-based audit-file
+  autosave, with browser storage retained as a safety backup.
 
 ## Next work
 

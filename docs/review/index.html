@@ -33,10 +33,14 @@
         <option value="pending">Pending review</option>
         <option value="reviewed">Reviewed</option>
         <option value="differences">All detected differences</option>
-        <option value="exact">Exact Unicode match</option>
-        <option value="presentation">Presentation marks</option>
-        <option value="spacing">Word spacing</option>
         <option value="orthographic">Orthographic review</option>
+        <option value="spacing">Word spacing</option>
+        <option value="presentation">All presentation differences</option>
+        <option value="hamza_encoding">Alternate hamza encoding</option>
+        <option value="rubu_marker">Rubʿ al-hizb marker (۞)</option>
+        <option value="small_yeh_encoding">Alternate small-yeh encoding</option>
+        <option value="tatweel_carrier">Tatweel carrier only</option>
+        <option value="exact">Exact Unicode match</option>
       </select>
     </label>
     <label>
@@ -54,6 +58,8 @@
     <button id="import" class="secondary" type="button">Import audit JSON</button>
     <input id="import-file" type="file" accept="application/json" hidden>
     <button id="export" type="button">Export audit JSON</button>
+    <button id="connect-file" class="secondary" type="button" disabled>Connect audit file</button>
+    <span id="file-status" class="file-status" role="status">Browser backup active</span>
   </section>
 
   <section class="progress-wrap" aria-label="Review progress">
@@ -70,7 +76,7 @@
 
     <article id="review-card" hidden>
       <div class="heading">
-        <div><span id="badge"></span><h2 id="verse"></h2></div>
+        <div><span id="badge"></span><span id="issue-tags"></span><h2 id="verse"></h2></div>
         <a id="reference-link" target="_blank" rel="noreferrer">Reference documentation</a>
       </div>
 
