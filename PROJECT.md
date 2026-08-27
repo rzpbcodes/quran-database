@@ -55,12 +55,29 @@ by the merged Ruku-only PR and the planned standalone exporter PR.
 1. Track upstream draft PR #23 for review and respond with focused follow-up
    commits. Mark it ready after the base branch's README banner lint failure is
    resolved; do not mix that unrelated fix into the exporter contribution.
-2. Move the web reader into its own repository, publish it there, and request a
-   link under the upstream README's Related Projects section.
-3. Complete and export the human review of all ayahs, prioritizing the five
-   spacing or orthographic cases and then the presentation-only cases.
-4. Preserve review exports as evidence; do not automatically rewrite Quran text.
-5. Resolve correction candidates only with documented evidence and appropriate
-   scholarly review.
-6. After the text is verified, rebase or rebuild EPUB work from the approved web
-   text and rerun edition-specific visual checks.
+2. Complete the 496-ayah visual audit in [issue #3][issue-3], then validate and
+   publish its final report through [issue #4][issue-4]. Preserve review exports
+   as evidence and do not automatically rewrite Quran text.
+3. Generate reproducible per-ayah manifests for every text edition in
+   [issue #5][issue-5]. Resolve correction candidates only with documented
+   evidence and appropriate scholarly review.
+4. Split the web reader into its own repository in [issue #6][issue-6], deploy
+   and verify it through [issue #7][issue-7], then request the upstream Related
+   Projects listing in [issue #8][issue-8].
+5. Keep EPUB/Kindle work deferred under [issue #9][issue-9] until the audit and
+   manifests are complete.
+
+## Task tracking
+
+GitHub Issues in `rzpbcodes/quran-database` are the authoritative backlog.
+This file is a concise status snapshot and should link to issues rather than
+duplicate their detailed checklists. Audit JSON is review evidence, manifests
+are integrity evidence, and neither replaces the issue tracker.
+
+[issue-3]: https://github.com/rzpbcodes/quran-database/issues/3
+[issue-4]: https://github.com/rzpbcodes/quran-database/issues/4
+[issue-5]: https://github.com/rzpbcodes/quran-database/issues/5
+[issue-6]: https://github.com/rzpbcodes/quran-database/issues/6
+[issue-7]: https://github.com/rzpbcodes/quran-database/issues/7
+[issue-8]: https://github.com/rzpbcodes/quran-database/issues/8
+[issue-9]: https://github.com/rzpbcodes/quran-database/issues/9
