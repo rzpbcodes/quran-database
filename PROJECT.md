@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-08-21
+Updated: 2026-08-27
 
 ## Current scope
 
@@ -10,8 +10,9 @@ Nastaleeq display modes. The review workspace covers all 6,236 ayahs, compares
 the repository text with a checksum-pinned Tanzil Uthmani 1.1 reference, and
 exports reviewer decisions without changing source text.
 
-EPUB generation remains separate until the text review is complete. The
-upstream contribution remains a small, independent Ruku-boundaries PR.
+EPUB generation remains separate until the text review is complete. The Ruku
+dataset has been accepted upstream. The next upstream contribution is the
+standalone database-to-web-data exporter requested by the maintainer in #13.
 
 ## Branches and publication targets
 
@@ -19,14 +20,14 @@ upstream contribution remains a small, independent Ruku-boundaries PR.
 | --- | --- | --- |
 | `main` | Fork's published GitHub Pages reader | Reader published; receives the completed web review workspace |
 | `feat/web-quran-review` | Complete all-ayah comparison and Pages integration | Active web release branch |
-| `feat/ruku-boundaries` | Ruku-only contribution based on `upstream/main` | Pushed separately; upstream draft PR #22 |
+| `feat/ruku-boundaries` | Ruku-only contribution based on `upstream/main` | Complete; upstream PR #22 merged on 2026-08-22 |
 | `agent/static-quran-reader` | Original reader implementation | Merged into the fork's `main`; retained for history |
 | `agent/kindle-epub-editions` | EPUB experiments and original review prototype | Deferred until Quran text review is complete |
 
-The web and EPUB branches are fork work. Only `feat/ruku-boundaries` is intended
-for the upstream `gaitco/quran-database` repository. The closed upstream reader
-PR #13 does not need to be deleted; it is historical and was superseded by the
-small Ruku-only PR.
+The web and EPUB branches are fork work. New upstream contributions must use
+fresh, narrowly scoped branches based on `upstream/main`. The closed upstream
+reader PR #13 does not need to be deleted; it is historical and was superseded
+by the merged Ruku-only PR and the planned standalone exporter PR.
 
 ## Completed
 
@@ -42,13 +43,21 @@ small Ruku-only PR.
   local decisions, source-fingerprint validation, and audit import/export.
 - Added overlapping presentation-issue filters and permission-based audit-file
   autosave, with browser storage retained as a safety backup.
+- Submitted the sourced 558-Ruku dataset as upstream PR #22. The maintainer
+  merged it after adding the exporter to CI and documenting the dataset in the
+  architecture guide.
 
 ## Next work
 
-1. Complete and export the human review of all ayahs, prioritizing the five
+1. Complete and submit a standalone `scripts/export_web_data.py` contribution
+   from a fresh branch based on current `upstream/main`. Include focused tests
+   and documentation, but no reader, fonts, generated Quran JSON, or EPUB work.
+2. Move the web reader into its own repository, publish it there, and request a
+   link under the upstream README's Related Projects section.
+3. Complete and export the human review of all ayahs, prioritizing the five
    spacing or orthographic cases and then the presentation-only cases.
-2. Preserve review exports as evidence; do not automatically rewrite Quran text.
-3. Resolve correction candidates only with documented evidence and appropriate
+4. Preserve review exports as evidence; do not automatically rewrite Quran text.
+5. Resolve correction candidates only with documented evidence and appropriate
    scholarly review.
-4. After the text is verified, rebase or rebuild EPUB work from the approved web
+6. After the text is verified, rebase or rebuild EPUB work from the approved web
    text and rerun edition-specific visual checks.
