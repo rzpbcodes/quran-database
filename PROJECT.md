@@ -46,12 +46,15 @@ by the merged Ruku-only PR and the planned standalone exporter PR.
 - Submitted the sourced 558-Ruku dataset as upstream PR #22. The maintainer
   merged it after adding the exporter to CI and documenting the dataset in the
   architecture guide.
+- Submitted the checksum-tied web JSON exporter as upstream draft PR #23. Its
+  Python and archive CI jobs pass; the Markdown job is blocked by the existing
+  README banner lint failure on upstream `main`.
 
 ## Next work
 
-1. Complete and submit a standalone `scripts/export_web_data.py` contribution
-   from a fresh branch based on current `upstream/main`. Include focused tests
-   and documentation, but no reader, fonts, generated Quran JSON, or EPUB work.
+1. Track upstream draft PR #23 for review and respond with focused follow-up
+   commits. Mark it ready after the base branch's README banner lint failure is
+   resolved; do not mix that unrelated fix into the exporter contribution.
 2. Move the web reader into its own repository, publish it there, and request a
    link under the upstream README's Related Projects section.
 3. Complete and export the human review of all ayahs, prioritizing the five
