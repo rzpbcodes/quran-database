@@ -79,7 +79,7 @@ def export(source: Path, output: Path) -> dict:
             current_page = None
             rows = connection.execute(
                 """
-                SELECT page, surah_id, number_in_surah, text, juz_id, hizb_id
+                SELECT page, surah_id, number_in_surah, text, juz_id, rub_id
                 FROM ayahs
                 ORDER BY page, id
                 """
@@ -94,7 +94,7 @@ def export(source: Path, output: Path) -> dict:
                         row["number_in_surah"],
                         row["text"],
                         row["juz_id"],
-                        row["hizb_id"],
+                        row["rub_id"],
                     ]
                 )
         finally:

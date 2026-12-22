@@ -54,11 +54,21 @@ def create_sqlite_schema(db):
             number_in_surah INTEGER NOT NULL,
             page INTEGER NOT NULL,
             surah_id INTEGER NOT NULL REFERENCES surahs(id),
-            hizb_id INTEGER NOT NULL,
+            -- Quarter of a hizb (rub' al-hizb), 1-240. The source dump misnames
+            -- this column after the hizb, of which there are only 60.
+            rub_id INTEGER NOT NULL CHECK(rub_id BETWEEN 1 AND 240),
             juz_id INTEGER NOT NULL,
             sajda INTEGER NOT NULL DEFAULT 0 CHECK(sajda IN (0, 1)),
             created_at TEXT,
             updated_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS pages (
+            id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 604),
+            page_number INTEGER NOT NULL UNIQUE CHECK(page_number BETWEEN 1 AND 604),
+            start_ayah_id INTEGER NOT NULL REFERENCES ayahs(id),
+            end_ayah_id INTEGER NOT NULL REFERENCES ayahs(id),
+            CHECK(start_ayah_id <= end_ayah_id)
         );
 
         CREATE TABLE IF NOT EXISTS editions (
@@ -85,7 +95,7 @@ def create_sqlite_schema(db):
 
         CREATE INDEX IF NOT EXISTS idx_ayahs_surah_id ON ayahs(surah_id);
         CREATE INDEX IF NOT EXISTS idx_ayahs_juz_id ON ayahs(juz_id);
-        CREATE INDEX IF NOT EXISTS idx_ayahs_hizb_id ON ayahs(hizb_id);
+        CREATE INDEX IF NOT EXISTS idx_ayahs_rub_id ON ayahs(rub_id);
         CREATE INDEX IF NOT EXISTS idx_ayahs_page ON ayahs(page);
         CREATE INDEX IF NOT EXISTS idx_ayahs_number_in_surah ON ayahs(surah_id, number_in_surah);
         CREATE INDEX IF NOT EXISTS idx_ayahs_sajda ON ayahs(sajda) WHERE sajda = 1;
@@ -341,7 +351,62 @@ def populate_lookup_tables(db):
     db.executemany("INSERT INTO hizbs VALUES (?,?,?,?,?,?)", hizbs_data)
 
 
+def populate_pages(db):
+    """Derive the 604-page Mushaf lookup from the source ayahs.page values."""
+    db.execute("""
+        INSERT INTO pages (id, page_number, start_ayah_id, end_ayah_id)
+        SELECT page, page, MIN(id), MAX(id)
+        FROM ayahs
+        GROUP BY page
+        ORDER BY page
+    """)
+
+
+def validate_page_mapping(db):
+    """Validate the complete source dump's 604-page Mushaf mapping.
+
+    Small fixture imports deliberately carry only a subset of ayahs, so they
+    retain their useful partial page map without claiming it is production.
+    """
+    ayah_count = db.execute("SELECT COUNT(*) FROM ayahs").fetchone()[0]
+    if ayah_count != 6236:
+        return
+    mapping = db.execute("""
+        SELECT COUNT(*), MIN(page_number), MAX(page_number), COUNT(DISTINCT page_number)
+        FROM pages
+    """).fetchone()
+    if mapping != (604, 1, 604, 604):
+        raise ValueError(
+            "expected a complete 604-page Mushaf mapping from ayahs.page, "
+            f"got {mapping}"
+        )
+
+
 TABLE_ORDER = ['surahs', 'ayahs', 'editions', 'ayah_edition']
+
+# Columns the enriched model renames on the way in. Stating them here is what
+# lets the INSERT name its columns instead of relying on the dump listing them
+# in the same order as CREATE TABLE.
+COLUMN_RENAMES = {
+    'hizb_id': 'rub_id',        # values are rub' al-hizb quarters, 1-240
+    'englishName': 'english_name',
+}
+
+IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
+
+
+def target_columns(table, columns):
+    """Map dump column names onto target ones, rejecting anything unusable.
+
+    The names are interpolated into SQL, so they are validated rather than
+    trusted: a malformed or hostile dump fails here instead of producing a
+    statement nobody intended.
+    """
+    mapped = [COLUMN_RENAMES.get(c, c) for c in columns]
+    bad = [c for c in mapped if not IDENTIFIER.match(c)]
+    if bad:
+        raise ValueError(f"invalid column name(s) for {table}: {bad}")
+    return mapped
 
 
 def convert():
@@ -351,74 +416,96 @@ def convert():
         os.remove(DB_FILE)
 
     db = sqlite3.connect(DB_FILE)
-    create_sqlite_schema(db)
+    try:
+        create_sqlite_schema(db)
     
-    # Disable FK checks during import for speed and to handle cross-references
-    db.execute("PRAGMA foreign_keys = OFF")
+        # Disable FK checks during import for speed and to handle cross-references
+        db.execute("PRAGMA foreign_keys = OFF")
     
-    table_counts = {t: 0 for t in TABLE_ORDER}
+        table_counts = {t: 0 for t in TABLE_ORDER}
     
-    print(f"Reading {SQL_FILE}...")
+        print(f"Reading {SQL_FILE}...")
     
-    for table, columns, rows in stream_inserts(SQL_FILE):
-        if table in TABLE_ORDER:
-            ncols = len(columns)
-            placeholders = ','.join(['?'] * ncols)
-            insert_sql = f"INSERT INTO {table} VALUES ({placeholders})"
+        for table, columns, rows in stream_inserts(SQL_FILE):
+            if table in TABLE_ORDER:
+                target = target_columns(table, columns)
+                placeholders = ','.join(['?'] * len(target))
+                insert_sql = (
+                    f"INSERT INTO {table} ({','.join(target)}) "
+                    f"VALUES ({placeholders})"
+                )
             
-            db.executemany(insert_sql, rows)
-            table_counts[table] += len(rows)
-            if table_counts[table] <= len(rows) or table_counts[table] % 5000 == 0:
-                print(f"  {table}: {table_counts[table]} rows...")
+                db.executemany(insert_sql, rows)
+                table_counts[table] += len(rows)
+                if table_counts[table] <= len(rows) or table_counts[table] % 5000 == 0:
+                    print(f"  {table}: {table_counts[table]} rows...")
     
-    # Re-enable FK checks
-    db.execute("PRAGMA foreign_keys = ON")
-    db.execute("PRAGMA foreign_key_check")
-    db.commit()
+        # Re-enable FK checks
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA foreign_key_check")
+        db.commit()
     
-    db.commit()
+        db.commit()
     
-    # Populate lookup tables after data
-    print("  Populating juzs and hizbs lookup tables...")
-    populate_lookup_tables(db)
+        # Populate lookup tables after data
+        print("  Populating juzs, hizbs, and pages lookup tables...")
+        populate_lookup_tables(db)
+        populate_pages(db)
+        validate_page_mapping(db)
     
-    # Create views
-    db.execute("""
-        CREATE VIEW IF NOT EXISTS surah_stats AS
-        SELECT s.id, s.name_ar, s.name_en, s.name_en_translation, s.type,
-               COUNT(a.id) as ayat_count,
-               MIN(a.id) as start_ayah_id,
-               MAX(a.id) as end_ayah_id
-        FROM surahs s
-        JOIN ayahs a ON a.surah_id = s.id
-        GROUP BY s.id
-    """)
+        # Create views
+        db.execute("""
+            CREATE VIEW IF NOT EXISTS surah_stats AS
+            SELECT s.id, s.name_ar, s.name_en, s.name_en_translation, s.type,
+                   COUNT(a.id) as ayat_count,
+                   MIN(a.id) as start_ayah_id,
+                   MAX(a.id) as end_ayah_id
+            FROM surahs s
+            JOIN ayahs a ON a.surah_id = s.id
+            GROUP BY s.id
+        """)
     
-    db.execute("""
-        CREATE VIEW IF NOT EXISTS ayah_with_translation AS
-        SELECT a.id, a.surah_id, a.number_in_surah, a.text as arabic,
-               ae.data as translation, e.language, e.name as edition_name
-        FROM ayahs a
-        JOIN ayah_edition ae ON ae.ayah_id = a.id
-        JOIN editions e ON e.id = ae.edition_id
-    """)
+        db.execute("""
+            CREATE VIEW IF NOT EXISTS ayah_with_translation AS
+            SELECT a.id, a.surah_id, a.number_in_surah, a.text as arabic,
+                   ae.data as translation, e.language, e.name as edition_name
+            FROM ayahs a
+            JOIN ayah_edition ae ON ae.ayah_id = a.id
+            JOIN editions e ON e.id = ae.edition_id
+        """)
     
-    db.commit()
+        db.commit()
+
+        # ANALYZE builds the sqlite_stat tables the query planner uses to pick
+        # between the indexes above; without it a fresh copy plans worse than the
+        # published one. VACUUM then compacts the free pages left by the import.
+        print("  Analyzing and compacting...")
+        db.execute("ANALYZE")
+        db.commit()
+        db.execute("VACUUM")
+
+        print(f"\nDatabase created: {DB_FILE}")
+        for table in TABLE_ORDER:
+            count = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            print(f"  {table}: {count} rows")
     
-    print(f"\nDatabase created: {DB_FILE}")
-    for table in TABLE_ORDER:
-        count = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-        print(f"  {table}: {count} rows")
+        sajdah_count = db.execute("SELECT COUNT(*) FROM ayahs WHERE sajda = 1").fetchone()[0]
+        juz_count = db.execute("SELECT COUNT(*) FROM juzs").fetchone()[0]
+        hizb_count = db.execute("SELECT COUNT(*) FROM hizbs").fetchone()[0]
+        page_count = db.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
+        print(
+            f"  Sajdah ayahs: {sajdah_count}, Juzs: {juz_count}, "
+            f"Hizbs: {hizb_count}, Pages: {page_count}"
+        )
     
-    sajdah_count = db.execute("SELECT COUNT(*) FROM ayahs WHERE sajda = 1").fetchone()[0]
-    juz_count = db.execute("SELECT COUNT(*) FROM juzs").fetchone()[0]
-    hizb_count = db.execute("SELECT COUNT(*) FROM hizbs").fetchone()[0]
-    print(f"  Sajdah ayahs: {sajdah_count}, Juzs: {juz_count}, Hizbs: {hizb_count}")
+        db_size = os.path.getsize(DB_FILE) / (1024 * 1024)
+        print(f"  Database size: {db_size:.1f} MB")
     
-    db_size = os.path.getsize(DB_FILE) / (1024 * 1024)
-    print(f"  Database size: {db_size:.1f} MB")
-    
-    db.close()
+    finally:
+        # Close on the failure path too, matching the PostgreSQL converter:
+        # a rejected column or a bad row should not leave a handle open on a
+        # half-written database.
+        db.close()
     print("\nDone!")
 
 

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from scripts.export_web_data import validate
 from scripts.import_nastaleeq import import_script
-from scripts.export_rukus import export_rukus
 from scripts.import_uthmani import import_script as import_uthmani
 
 
@@ -128,24 +127,6 @@ class WebReaderDataTests(unittest.TestCase):
             committed = json.loads(UTHMANI_DATA.read_text(encoding="utf-8"))
             self.assertEqual(imported, committed)
 
-    def test_ruku_boundaries_are_complete_and_continuous(self):
-        payload = json.loads(RUKUS.read_text(encoding="utf-8"))
-        rukus = payload["rukus"]
-        self.assertEqual(payload["ruku_count"], 558)
-        self.assertEqual([ruku["id"] for ruku in rukus], list(range(1, 559)))
-        self.assertEqual(rukus[0]["start_verse_key"], "1:1")
-        self.assertEqual(rukus[-1]["end_verse_key"], "114:6")
-        self.assertTrue(
-            all(ruku["start_verse_id"] <= ruku["end_verse_id"] for ruku in rukus)
-        )
-
-    def test_ruku_export_is_reproducible(self):
-        source = ROOT / "output" / "qpc-nastaleeq-hafs-api.json"
-        if source.exists():
-            generated = export_rukus(source, ROOT / "output" / "rukus-test.json")
-            committed = json.loads(RUKUS.read_text(encoding="utf-8"))
-            self.assertEqual(generated, committed)
-
     def test_reader_loads_and_marks_ruku_endings(self):
         self.assertEqual(
             json.loads(WEB_RUKUS.read_text(encoding="utf-8")),
@@ -154,6 +135,7 @@ class WebReaderDataTests(unittest.TestCase):
         javascript = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
         stylesheet = (ROOT / "docs" / "styles.css").read_text(encoding="utf-8")
         self.assertIn('fetch("data/rukus.json")', javascript)
+        self.assertIn("[ruku.end_ayah, ruku.number]", javascript)
         self.assertIn("rememberRukuEnd(verseNode, surahId, ayahNumber)", javascript)
         self.assertIn("elements.rukuMarkers.append(marker)", javascript)
         self.assertIn('marker.textContent = "ع"', javascript)

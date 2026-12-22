@@ -194,7 +194,7 @@ async function initialize() {
     state.uthmani = await uthmaniResponse.json();
     const rukuData = await rukuResponse.json();
     state.rukuEnds = new Map(
-      rukuData.rukus.map(ruku => [ruku.end_verse_key, ruku.id]),
+      rukuData.rukus.map(ruku => [ruku.end_ayah, ruku.number]),
     );
     for (const page of state.data.pages) {
       const option = document.createElement("option");

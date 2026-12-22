@@ -4,6 +4,8 @@ output/
 # Locally generated databases and Python files
 /quran.sql
 /quran.db
+quran.db-shm
+quran.db-wal
 .env
 .venv/
 __pycache__/
